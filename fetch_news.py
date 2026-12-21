@@ -1198,8 +1198,8 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
 <meta name="apple-mobile-web-app-title" content="레이더 뉴스">
 <style>
   :root {{
-    --bg:#f4eee0; --sh-l:#fffcf4; --sh-d:#cdc3aa; --ink:#2a251c; --muted:#655d4d;
-    --accent:#ff6a2b; --accent-ink:#a8360a; --dark:#2b2a25; --blue:#2a251c; --line:#d8cfb8;
+    --bg:#f8f7f4; --sh-l:#ffffff; --sh-d:#d9d5ca; --ink:#2a251c; --muted:#655d4d;
+    --accent:#2563eb; --accent-ink:#1d4ed8; --dark:#1e293b; --blue:#2a251c; --line:#e2dfd6;
     --raise:8px 8px 18px var(--sh-d), -8px -8px 18px var(--sh-l);
     --raise-s:4px 4px 9px var(--sh-d), -4px -4px 9px var(--sh-l);
     --inset:inset 5px 5px 10px var(--sh-d), inset -5px -5px 10px var(--sh-l);
@@ -1223,7 +1223,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   .orb img {{ display:block; width:132px; height:132px; }}
 
   nav.tabs {{ position:sticky; top:0; z-index:10; display:flex; gap:10px; overflow-x:auto; padding:12px 6px 14px; margin:0 -6px 6px;
-    background:#f4eee0e6; backdrop-filter: blur(6px); scrollbar-width:none; }}
+    background:#f8f7f4e6; backdrop-filter: blur(6px); scrollbar-width:none; }}
   nav.tabs::-webkit-scrollbar {{ display:none; }}
   nav.tabs a {{ flex:0 0 auto; font-size:13px; font-weight:700; color:var(--ink); text-decoration:none; background:var(--bg);
     border-radius:999px; padding:8px 14px; white-space:nowrap; box-shadow:var(--raise-s); }}
@@ -1231,7 +1231,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   nav.tabs a:active {{ box-shadow:var(--inset); }}
   nav.tabs a em {{ font-style:normal; font-size:11px; font-weight:600; color:var(--muted); margin-left:6px; }}
 
-  .searchbar.open {{ position:sticky; top:62px; z-index:9; background:#f4eee0e6; padding:6px 0; backdrop-filter: blur(6px); }}
+  .searchbar.open {{ position:sticky; top:62px; z-index:9; background:#f8f7f4e6; padding:6px 0; backdrop-filter: blur(6px); }}
   .searchbar {{ display:flex; align-items:center; gap:8px; margin: 4px 0 14px; }}
   .sbox {{ display:flex; align-items:center; height:40px; width:140px; max-width:100%; overflow:hidden; background:var(--bg);
     border:2px solid var(--ink); border-radius:999px; cursor:pointer; transition: width .3s ease, box-shadow .2s; }}
@@ -1250,9 +1250,9 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   .sbox.open .snav, .sbox.open .sclose {{ display:block; }}
   .snav:hover, .sclose:hover {{ color:var(--accent-ink); }}
   .snomatch {{ color:#b45309; }}
-  @keyframes flashhit {{ 0% {{ box-shadow:0 0 0 0 #ff6a2b00; }} 30% {{ box-shadow:0 0 0 6px #ff6a2b88; }} 100% {{ box-shadow:0 0 0 0 #ff6a2b00; }} }}
+  @keyframes flashhit {{ 0% {{ box-shadow:0 0 0 0 #2563eb00; }} 30% {{ box-shadow:0 0 0 6px #2563eb88; }} 100% {{ box-shadow:0 0 0 0 #2563eb00; }} }}
   .hit-flash {{ animation: flashhit 1.4s ease-out 1; }}
-  mark.shl {{ background:#ffd9a8; color:inherit; padding:0 1px; border-radius:3px; }}
+  mark.shl {{ background:#d3e3ff; color:inherit; padding:0 1px; border-radius:3px; }}
   article.card, li.arch, li.bid {{ scroll-margin-top: 140px; }}
 
   .jump {{ position:fixed; right:16px; bottom:24px; z-index:20; display:flex; flex-direction:column; overflow:hidden; width:46px;
@@ -1278,7 +1278,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   .kw {{ display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:13px; }}
   .kwn {{ flex:0 0 76px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }}
   .bar {{ flex:1; height:12px; border-radius:999px; box-shadow:var(--inset); overflow:hidden; }}
-  .bar i {{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#ff8a50,var(--accent)); }}
+  .bar i {{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#60a5fa,var(--accent)); }}
   .kw b {{ flex:0 0 22px; text-align:right; }}
   .hot {{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; }}
   .hot > b {{ color:var(--muted); margin-right:2px; }}
@@ -1314,7 +1314,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   .find-btn {{ font-size:12px; font-weight:700; color:var(--ink); text-decoration:none; background:var(--bg); border-radius:999px; padding:6px 14px; box-shadow:var(--raise-s); }}
   .find-btn:hover {{ color:var(--accent-ink); }}
   .find-alt {{ font-size:12px; color:var(--muted); text-decoration:underline; }}
-  .badge {{ display:inline-block; font-size:11px; font-weight:700; background:#ece3cb; color:#5c5546; border-radius:999px; padding:1px 8px; margin-right:6px; }}
+  .badge {{ display:inline-block; font-size:11px; font-weight:700; background:#ece9e0; color:#5c5546; border-radius:999px; padding:1px 8px; margin-right:6px; }}
   .badge.new {{ background:var(--accent); color:#fff; }}
   .badge.new {{ color:#2a1200; }}
 
@@ -1358,17 +1358,78 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
 
   /* v2 기사 영역 시인성 개선 */
   details.sec > .grid, details.sec > details.more .grid {{ }}
-  .card {{ background:#fffaf0; border:1px solid #e3d9bf; box-shadow:2px 3px 8px #cdc3aa80; }}
-  .card:hover {{ border-color:#d8c9a3; box-shadow:3px 5px 12px #cdc3aa; }}
+  .card {{ background:#ffffff; border:1px solid #e6e2d8; box-shadow:2px 3px 8px #d9d5ca80; }}
+  .card:hover {{ border-color:#d2cdbd; box-shadow:3px 5px 12px #d9d5ca; }}
   .card-title {{ font-size:15px; font-weight:800; line-height:1.4; }}
   .card-title a {{ color:#1c1810; }}
   .card-meta {{ font-size:12px; color:#5a523f; font-weight:600; margin-top:5px; }}
   .card-summary {{ color:#3b3528; font-size:13px; line-height:1.6; margin-top:8px; padding-top:8px; border-top:1px dashed #d8cfb8; }}
   .sub-label.today {{ font-size:15px; }}
-  li.bid {{ background:#fffaf0; border:1px solid #e3d9bf; box-shadow:2px 3px 8px #cdc3aa80; }}
-  ul.archlist {{ background:#fbf5e6; box-shadow:none; border:1px solid #e3d9bf; }}
+  li.bid {{ background:#ffffff; border:1px solid #e6e2d8; box-shadow:2px 3px 8px #d9d5ca80; }}
+  ul.archlist {{ background:#fbfaf7; box-shadow:none; border:1px solid #e6e2d8; }}
   li.arch a {{ color:#1c1810; font-weight:600; }}
   .arch-meta {{ color:#5a523f; }}
+
+  /* 테마 강조: 트렌드 카드 옅은 테두리·글로우, 검색창 테두리 */
+  .trend {{ box-shadow: 0 0 0 2px rgba(37,99,235,.16), 0 0 26px rgba(37,99,235,.14), var(--raise); background:linear-gradient(135deg, rgba(37,99,235,.06), rgba(37,99,235,.0) 60%), var(--bg); }}
+  .sbox {{ border-color:var(--accent); }}
+  .sbox.open {{ box-shadow: 0 0 0 3px rgba(37,99,235,.2), var(--inset); }}
+
+  /* ===== 글래스 톤 ===== */
+  :root {{ --bg:rgba(255,255,255,.38); --sh-l:rgba(255,255,255,.9); --sh-d:rgba(60,80,130,.22); --ink:#1f2a3d; --muted:#56637a; --line:rgba(255,255,255,.7);
+    --raise:0 12px 40px rgba(40,60,110,.16), inset 0 1px 0 rgba(255,255,255,.85);
+    --raise-s:0 4px 14px rgba(40,60,110,.12), inset 0 1px 0 rgba(255,255,255,.8);
+    --inset:inset 0 2px 6px rgba(40,60,110,.14), inset 0 -1px 0 rgba(255,255,255,.7); --dark:#26324a; }}
+  html {{ background:#c9d3e6; }}
+  body {{ background:
+      radial-gradient(60% 45% at 8% 6%, #7fa8ff 0%, transparent 70%),
+      radial-gradient(50% 40% at 92% 12%, #c7b6ff 0%, transparent 70%),
+      radial-gradient(55% 45% at 80% 88%, #ffc9b8 0%, transparent 70%),
+      radial-gradient(60% 50% at 12% 92%, #b5ddff 0%, transparent 70%),
+      linear-gradient(160deg,#dfe6f3,#c4cfe3); background-attachment:fixed; }}
+  header.hero, .trend, details.sec {{ background:var(--bg); border:1px solid rgba(255,255,255,.75);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }}
+  .trend {{ background:linear-gradient(135deg, rgba(37,99,235,.10), rgba(255,255,255,.30) 65%); border-color:rgba(37,99,235,.28); }}
+  nav.tabs {{ background:transparent; backdrop-filter:none; }}
+  nav.tabs a {{ background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }}
+  .searchbar.open {{ background:transparent; backdrop-filter:none; }}
+  .sbox {{ background:rgba(255,255,255,.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }}
+  .orb {{ background:linear-gradient(160deg,#334360,#1c2538); border:1px solid rgba(255,255,255,.35); }}
+  .card, li.bid {{ background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.85); box-shadow:0 4px 16px rgba(40,60,110,.10), inset 0 1px 0 #fff; }}
+  .card:hover {{ border-color:#fff; box-shadow:0 8px 24px rgba(40,60,110,.16), inset 0 1px 0 #fff; }}
+  .card-title a, li.arch a, .bid-title {{ color:#16203a; }}
+  .card-meta, .arch-meta {{ color:#4a566e; }}
+  .card-summary {{ color:#2b3650; border-top:1px dashed rgba(60,80,130,.28); }}
+  ul.archlist {{ background:rgba(255,255,255,.45); border:1px solid rgba(255,255,255,.8); box-shadow:none; }}
+  li.arch {{ border-top:1px solid rgba(60,80,130,.14); }}
+  .stat, .bar {{ background:rgba(255,255,255,.35); }}
+  .chip, .find-btn, li.arch a.arch-find {{ background:rgba(255,255,255,.7); }}
+  .jump {{ background:rgba(255,255,255,.65); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }}
+  details.more > summary, .more-collapse {{ background:rgba(255,255,255,.4); }}
+  .topic-title::after {{ background:rgba(255,255,255,.7); }}
+  .updated span {{ background:rgba(255,255,255,.45); }}
+
+  body {{ background:url("data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 1000%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22n%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23070d1f%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%2314224a%22/%3E%3Cstop offset=%221%22 stop-color=%22%2320356a%22/%3E%3C/linearGradient%3E%0A%3Cfilter id=%22bl%22%3E%3CfeGaussianBlur stdDeviation=%226%22/%3E%3C/filter%3E%3Cfilter id=%22bk%22%3E%3CfeGaussianBlur stdDeviation=%223%22/%3E%3C/filter%3E%3C/defs%3E%0A%3Crect width=%221600%22 height=%221000%22 fill=%22url(%23n)%22/%3E%3Cg filter=%22url(%23bk)%22%3E%3Ccircle cx=%221031%22 cy=%22456%22 r=%2214%22 fill=%22%23c7b6ff%22 opacity=%220.39%22/%3E%3Ccircle cx=%22718%22 cy=%22360%22 r=%2215%22 fill=%22%237fa8ff%22 opacity=%220.28%22/%3E%3Ccircle cx=%22845%22 cy=%22381%22 r=%226%22 fill=%22%237fa8ff%22 opacity=%220.22%22/%3E%3Ccircle cx=%221311%22 cy=%22489%22 r=%228%22 fill=%22%23ffffff%22 opacity=%220.29%22/%3E%3Ccircle cx=%22566%22 cy=%22302%22 r=%2211%22 fill=%22%23ffd9a8%22 opacity=%220.23%22/%3E%3Ccircle cx=%22398%22 cy=%22528%22 r=%2211%22 fill=%22%23c7b6ff%22 opacity=%220.40%22/%3E%3Ccircle cx=%22230%22 cy=%22400%22 r=%225%22 fill=%22%23ffd9a8%22 opacity=%220.27%22/%3E%3Ccircle cx=%22918%22 cy=%22452%22 r=%226%22 fill=%22%237fa8ff%22 opacity=%220.47%22/%3E%3Ccircle cx=%221444%22 cy=%22325%22 r=%226%22 fill=%22%23ffffff%22 opacity=%220.37%22/%3E%3Ccircle cx=%221015%22 cy=%22394%22 r=%227%22 fill=%22%23c7b6ff%22 opacity=%220.46%22/%3E%3Ccircle cx=%221502%22 cy=%22477%22 r=%228%22 fill=%22%23ffd9a8%22 opacity=%220.41%22/%3E%3Ccircle cx=%22814%22 cy=%22465%22 r=%228%22 fill=%22%23ffffff%22 opacity=%220.27%22/%3E%3Ccircle cx=%221127%22 cy=%22475%22 r=%2215%22 fill=%22%23ffffff%22 opacity=%220.33%22/%3E%3Ccircle cx=%221431%22 cy=%22510%22 r=%2216%22 fill=%22%23c7b6ff%22 opacity=%220.20%22/%3E%3Ccircle cx=%2212%22 cy=%22526%22 r=%229%22 fill=%22%23ffffff%22 opacity=%220.29%22/%3E%3Ccircle cx=%221236%22 cy=%22542%22 r=%2211%22 fill=%22%23c7b6ff%22 opacity=%220.26%22/%3E%3Ccircle cx=%22494%22 cy=%22489%22 r=%2211%22 fill=%22%23ffd9a8%22 opacity=%220.18%22/%3E%3Ccircle cx=%22304%22 cy=%22540%22 r=%2211%22 fill=%22%23ffd9a8%22 opacity=%220.35%22/%3E%3Ccircle cx=%221580%22 cy=%22393%22 r=%2213%22 fill=%22%23ffffff%22 opacity=%220.40%22/%3E%3Ccircle cx=%221475%22 cy=%22518%22 r=%228%22 fill=%22%23c7b6ff%22 opacity=%220.25%22/%3E%3Ccircle cx=%22412%22 cy=%22306%22 r=%226%22 fill=%22%23ffd9a8%22 opacity=%220.23%22/%3E%3Ccircle cx=%2232%22 cy=%22312%22 r=%229%22 fill=%22%23ffd9a8%22 opacity=%220.45%22/%3E%3Ccircle cx=%221037%22 cy=%22351%22 r=%2213%22 fill=%22%23c7b6ff%22 opacity=%220.36%22/%3E%3Ccircle cx=%22127%22 cy=%22510%22 r=%2215%22 fill=%22%23ffd9a8%22 opacity=%220.40%22/%3E%3Ccircle cx=%228%22 cy=%22370%22 r=%2212%22 fill=%22%237fa8ff%22 opacity=%220.37%22/%3E%3Ccircle cx=%221477%22 cy=%22355%22 r=%228%22 fill=%22%237fa8ff%22 opacity=%220.38%22/%3E%3Ccircle cx=%22649%22 cy=%22477%22 r=%228%22 fill=%22%237fa8ff%22 opacity=%220.45%22/%3E%3Ccircle cx=%221274%22 cy=%22323%22 r=%2211%22 fill=%22%23ffffff%22 opacity=%220.50%22/%3E%3Ccircle cx=%22639%22 cy=%22544%22 r=%2214%22 fill=%22%237fa8ff%22 opacity=%220.47%22/%3E%3Ccircle cx=%22903%22 cy=%22557%22 r=%225%22 fill=%22%23ffd9a8%22 opacity=%220.20%22/%3E%3Ccircle cx=%2230%22 cy=%22355%22 r=%2210%22 fill=%22%237fa8ff%22 opacity=%220.28%22/%3E%3Ccircle cx=%22579%22 cy=%22389%22 r=%2212%22 fill=%22%23c7b6ff%22 opacity=%220.38%22/%3E%3Ccircle cx=%22963%22 cy=%22386%22 r=%2213%22 fill=%22%23ffd9a8%22 opacity=%220.43%22/%3E%3Ccircle cx=%22764%22 cy=%22308%22 r=%2212%22 fill=%22%23ffffff%22 opacity=%220.35%22/%3E%3Ccircle cx=%22578%22 cy=%22438%22 r=%227%22 fill=%22%23ffd9a8%22 opacity=%220.15%22/%3E%3Ccircle cx=%22761%22 cy=%22470%22 r=%2213%22 fill=%22%23ffd9a8%22 opacity=%220.20%22/%3E%3Ccircle cx=%221006%22 cy=%22404%22 r=%2216%22 fill=%22%237fa8ff%22 opacity=%220.37%22/%3E%3Ccircle cx=%22196%22 cy=%22441%22 r=%226%22 fill=%22%23c7b6ff%22 opacity=%220.24%22/%3E%3Ccircle cx=%22970%22 cy=%22492%22 r=%2215%22 fill=%22%23c7b6ff%22 opacity=%220.33%22/%3E%3Ccircle cx=%22561%22 cy=%22485%22 r=%229%22 fill=%22%23ffffff%22 opacity=%220.22%22/%3E%3Ccircle cx=%221460%22 cy=%22534%22 r=%229%22 fill=%22%23c7b6ff%22 opacity=%220.26%22/%3E%3Ccircle cx=%221446%22 cy=%22328%22 r=%2213%22 fill=%22%237fa8ff%22 opacity=%220.43%22/%3E%3Ccircle cx=%221462%22 cy=%22475%22 r=%228%22 fill=%22%23c7b6ff%22 opacity=%220.35%22/%3E%3Ccircle cx=%22656%22 cy=%22539%22 r=%2215%22 fill=%22%23c7b6ff%22 opacity=%220.16%22/%3E%3Ccircle cx=%2233%22 cy=%22484%22 r=%227%22 fill=%22%23ffd9a8%22 opacity=%220.22%22/%3E%3Ccircle cx=%221215%22 cy=%22467%22 r=%228%22 fill=%22%23ffffff%22 opacity=%220.23%22/%3E%3Ccircle cx=%22911%22 cy=%22341%22 r=%2214%22 fill=%22%23ffd9a8%22 opacity=%220.48%22/%3E%3Ccircle cx=%22218%22 cy=%22378%22 r=%225%22 fill=%22%237fa8ff%22 opacity=%220.32%22/%3E%3Ccircle cx=%221426%22 cy=%22342%22 r=%2212%22 fill=%22%23ffffff%22 opacity=%220.22%22/%3E%3Ccircle cx=%2283%22 cy=%22503%22 r=%2214%22 fill=%22%23ffd9a8%22 opacity=%220.17%22/%3E%3Ccircle cx=%221238%22 cy=%22414%22 r=%229%22 fill=%22%23c7b6ff%22 opacity=%220.50%22/%3E%3Ccircle cx=%22476%22 cy=%22306%22 r=%225%22 fill=%22%237fa8ff%22 opacity=%220.20%22/%3E%3Ccircle cx=%22484%22 cy=%22431%22 r=%228%22 fill=%22%23c7b6ff%22 opacity=%220.31%22/%3E%3Ccircle cx=%22635%22 cy=%22408%22 r=%2212%22 fill=%22%23ffffff%22 opacity=%220.46%22/%3E%3Ccircle cx=%221567%22 cy=%22309%22 r=%227%22 fill=%22%237fa8ff%22 opacity=%220.16%22/%3E%3Ccircle cx=%22808%22 cy=%22360%22 r=%229%22 fill=%22%237fa8ff%22 opacity=%220.40%22/%3E%3Ccircle cx=%2277%22 cy=%22532%22 r=%225%22 fill=%22%237fa8ff%22 opacity=%220.19%22/%3E%3Ccircle cx=%22780%22 cy=%22335%22 r=%229%22 fill=%22%23c7b6ff%22 opacity=%220.23%22/%3E%3Ccircle cx=%22865%22 cy=%22465%22 r=%2211%22 fill=%22%237fa8ff%22 opacity=%220.34%22/%3E%3Ccircle cx=%221343%22 cy=%22549%22 r=%225%22 fill=%22%23c7b6ff%22 opacity=%220.45%22/%3E%3C/g%3E%3Cpolygon points=%22800,540 -100,1000 1700,1000%22 fill=%22%230a1330%22 opacity=%22.7%22/%3E%3Cg filter=%22url(%23bl)%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Cline x1=%22857%22 y1=%22545%22 x2=%221839%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%224.3%22 opacity=%220.38%22/%3E%3Cline x1=%22824%22 y1=%22545%22 x2=%221248%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%223.1%22 opacity=%220.47%22/%3E%3Cline x1=%22856%22 y1=%22545%22 x2=%221826%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%224.2%22 opacity=%220.37%22/%3E%3Cline x1=%22835%22 y1=%22545%22 x2=%221437%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%228.7%22 opacity=%220.47%22/%3E%3Cline x1=%22779%22 y1=%22545%22 x2=%22417%22 y2=%221000%22 stroke=%22%23ff6b6b%22 stroke-width=%223.2%22 opacity=%220.55%22/%3E%3Cline x1=%22774%22 y1=%22545%22 x2=%22321%22 y2=%221000%22 stroke=%22%23ff6b6b%22 stroke-width=%225.0%22 opacity=%220.53%22/%3E%3Cline x1=%22859%22 y1=%22545%22 x2=%221885%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%227.5%22 opacity=%220.47%22/%3E%3Cline x1=%22791%22 y1=%22545%22 x2=%22628%22 y2=%221000%22 stroke=%22%23ff6b6b%22 stroke-width=%226.2%22 opacity=%220.52%22/%3E%3Cline x1=%22758%22 y1=%22545%22 x2=%2233%22 y2=%221000%22 stroke=%22%23ff6b6b%22 stroke-width=%227.6%22 opacity=%220.75%22/%3E%3Cline x1=%22836%22 y1=%22545%22 x2=%221468%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%228.4%22 opacity=%220.64%22/%3E%3Cline x1=%22769%22 y1=%22545%22 x2=%22226%22 y2=%221000%22 stroke=%22%23ff6b6b%22 stroke-width=%226.0%22 opacity=%220.79%22/%3E%3Cline x1=%22823%22 y1=%22545%22 x2=%221226%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%227.4%22 opacity=%220.80%22/%3E%3Cline x1=%22839%22 y1=%22545%22 x2=%221516%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%227.0%22 opacity=%220.39%22/%3E%3Cline x1=%22814%22 y1=%22545%22 x2=%221066%22 y2=%221000%22 stroke=%22%23fff3c4%22 stroke-width=%223.2%22 opacity=%220.67%22/%3E%3C/g%3E%3Cg stroke=%22%239fb7ff%22 stroke-width=%223%22 opacity=%22.5%22 stroke-dasharray=%2240 50%22%3E%3Cline x1=%22800%22 y1=%22545%22 x2=%22800%22 y2=%221000%22/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat fixed; }}
+  :root {{ --bg:rgba(20,30,60,.45); --ink:#eaf0ff; --muted:#a9b6d3; --line:rgba(255,255,255,.14);
+    --raise:0 12px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); --raise-s:0 4px 14px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14);
+    --inset:inset 0 2px 6px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.08); --accent:#6ea0ff; --accent-ink:#9dbdff; }}
+  header.hero, .trend, details.sec {{ border:1px solid rgba(255,255,255,.16); }}
+  .trend {{ background:linear-gradient(135deg, rgba(80,130,255,.22), rgba(20,30,60,.4) 65%); border-color:rgba(110,160,255,.4); }}
+  nav.tabs a, .sbox, .jump {{ background:rgba(30,45,90,.55); border:1px solid rgba(255,255,255,.18); color:#eaf0ff; }}
+  .sbox {{ border-color:#6ea0ff; }} .sbtn, .snav, .sclose {{ color:#eaf0ff; }} .jump button {{ color:#eaf0ff; }}
+  .card, li.bid {{ background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); box-shadow:0 4px 16px rgba(0,0,0,.25); }}
+  .card-title a, li.arch a, .bid-title, h1 {{ color:#f4f7ff; }}
+  .card-meta, .arch-meta, .lede, .cnt, .sub-label, .stat small, .kwh {{ color:#b3bfd9; }}
+  .card-summary {{ color:#d3dcf0; border-top:1px dashed rgba(255,255,255,.2); }}
+  .sumtext, .stat b, .kw, .hot > b, .topic-title, .sub-label.today {{ color:#eaf0ff; }}
+  ul.archlist {{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); }}
+  li.arch {{ border-top:1px solid rgba(255,255,255,.12); }}
+  .chip, .find-btn, li.arch a.arch-find {{ background:rgba(255,255,255,.12); color:#eaf0ff; }}
+  .stat, .bar {{ background:rgba(0,0,0,.25); }} .updated span, .topic-title::after {{ background:rgba(255,255,255,.12); color:#eaf0ff; }}
+  details.more > summary, .more-collapse {{ background:rgba(0,0,0,.25); color:#eaf0ff; }}
+  .bid-ai {{ color:#ffb3c4; }} .bid-ai.high {{ color:#ff8fa8; }} .dd {{ color:#d3dcf0; }}
+  .bid-btn {{ background:#6ea0ff; color:#0b1226 !important; }} .tag {{ color:#9dbdff; }} mark.shl {{ background:#35508f; color:#fff; }}
+  .badge.new {{ background:#6ea0ff; color:#0b1226; }} details.dups summary, details.dups a {{ color:#9dbdff; }}
   @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior:auto; }} .sbox {{ transition:none; }} .hit-flash {{ animation:none; }} }}
 </style>
 </head>
