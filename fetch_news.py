@@ -1324,8 +1324,8 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   .bid-title {{ font-size:var(--fs-title); font-weight:700; color:var(--ink); text-decoration:none; line-height:var(--lh-title); }}
   .bid-title:hover {{ text-decoration:underline; color:var(--accent-ink); }}
   .bid-meta {{ font-size:var(--fs-meta); color:var(--muted); margin-top:3px; }}
-  .bid-ai {{ font-size:12px; margin-top:6px; padding:3px 10px; border-radius:12px; display:inline-block; box-shadow:var(--inset); color:#4a453a; }}
-  .bid-ai.high {{ color:#2f4a16; font-weight:700; }}
+  .bid-ai {{ font-size:12px; margin-top:6px; padding:3px 10px; border-radius:12px; display:inline-block; box-shadow:var(--inset); color:#8c1d40; font-weight:600; }}
+  .bid-ai.high {{ color:#a3122f; font-weight:800; }}
   .bid-side {{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:0 0 auto; }}
   .dd {{ font-size:12px; font-weight:800; color:#4a453a; }}
   .dd.urgent {{ color:#b91c1c; }}
