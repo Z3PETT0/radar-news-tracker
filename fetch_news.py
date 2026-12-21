@@ -124,7 +124,7 @@ def gnews(query, lang="en", country="US"):
 
 TOPICS = {
     GOV_KEY: {
-        "label": "🏛 정부과제 · 입찰 (Gov Projects & Bids)",
+        "label": "정부과제 · 입찰 (Gov Projects & Bids)",
         "gov": True,
         "feeds": [
             gnews('"정부과제" 자율주행 OR 레이더 OR 로봇', lang="ko", country="KR"),
@@ -801,7 +801,7 @@ def card_html(art, is_new=False):
     summary = esc(art.get("summary", ""))
     url     = esc(art["url"])
     new_badge = '<span class="badge new">NEW</span>' if is_new else ""
-    gov_badge = '<span class="badge">🏛 과제·입찰</span>' if art.get("gov") else ""
+    gov_badge = '<span class="badge">과제·입찰</span>' if art.get("gov") else ""
     meta = " · ".join(filter(None, [source, pub]))
     summary_html = f'<p class="card-summary">{summary}</p>' if summary else ""
     if art.get("dups"):
@@ -812,11 +812,11 @@ def card_html(art, is_new=False):
                          f'<ul>{links}</ul></details>')
     if art.get("ai_type") is not None and art.get("ai_score") is not None:
         lvl = "high" if art["ai_score"] >= 8 else "mid"
-        summary_html += (f'<div class="bid-ai {lvl}">🎯 {esc(art.get("ai_type", ""))} · '
+        summary_html += (f'<div class="bid-ai {lvl}">{esc(art.get("ai_type", ""))} · '
                          f'{art["ai_score"]}/10 · {esc(art.get("ai_reason", ""))}</div>')
     if art.get("gov") and not art.get("official"):
         u_sites, u_web = find_notice_urls(art)
-        summary_html += (f'<div class="find-row"><a class="find-btn" href="{esc(u_sites)}" target="_blank" rel="noopener">🔎 해당 공고 확인</a>'
+        summary_html += (f'<div class="find-row"><a class="find-btn" href="{esc(u_sites)}" target="_blank" rel="noopener">해당 공고 확인</a>'
                          f'<a class="find-alt" href="{esc(u_web)}" target="_blank" rel="noopener">웹 전체 검색</a></div>')
     return f"""
 <article class="card">
@@ -844,7 +844,7 @@ def bid_row_html(art, now, is_new=False):
     ai = ""
     if score is not None:
         lvl = "high" if score >= 8 else "mid"
-        ai = f'<div class="bid-ai {lvl}">🎯 {score}/10 · {esc(art.get("ai_reason", ""))}</div>'
+        ai = f'<div class="bid-ai {lvl}">{score}/10 · {esc(art.get("ai_reason", ""))}</div>'
     new_badge = '<span class="badge new">NEW</span>' if is_new else ""
     return f"""
 <li class="bid">
@@ -867,7 +867,7 @@ def archive_html(arts, label="전체 기사 더 보기"):
         if a.get("gov") and not a.get("official") and (a.get("ai_score") or 0) >= ARCHIVE_FIND_MIN:
             u_sites, _ = find_notice_urls(a)
             return (f'<a class="arch-find" href="{esc(u_sites)}" target="_blank" rel="noopener" '
-                    f'title="AI {a["ai_score"]}/10">🔎 공고 확인</a>')
+                    f'title="AI {a["ai_score"]}/10">공고 확인</a>')
         return ""
     rows = "".join(
         f'<li class="arch"><a href="{esc(a["url"])}" target="_blank" rel="noopener">{esc(a["title"])}</a>'
@@ -966,7 +966,155 @@ def search_synonym_groups():
     return groups
 
 
-def build_html(new_results, all_results, generated_at):
+SHOW_TREND = True      # True: 상단에 '오늘의 기사 트렌드' 카드 (시안 A) / False: 카드 없이 바로 섹션 (시안 B)
+TREND_SKIP = {"자율주행차"}
+
+
+def _syn_heads():
+    """검색 동의어 묶음 → [(대표어, [소문자 표기들])]. 한글·영문 표기를 같은 키워드로 합산하는 데 사용"""
+    out = []
+    for g in search_synonym_groups():
+        if g and g[0] not in TREND_SKIP:
+            out.append((g[0], [w.lower() for w in g]))
+    return out
+
+
+def _has_term(title_low, term):
+    if re.fullmatch(r"[a-z0-9]{1,4}", term):
+        return re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", title_low) is not None
+    return term in title_low
+
+
+def trend_items(all_results, now, min_items=6):
+    """트렌드 집계 대상: 오늘 발행 기사(중복 URL 제거). 너무 적으면 최근 3일."""
+    def pick(days):
+        cut = (now - datetime.timedelta(days=days - 1)).strftime("%Y-%m-%d")
+        seen, out = set(), []
+        for k, v in all_results.items():
+            for a in v:
+                if a.get("official") or (a.get("published") or "") < cut or a["url"] in seen:
+                    continue
+                seen.add(a["url"]); out.append((k, a))
+        return out
+    items = pick(1)
+    return (items, 1) if len(items) >= min_items else (pick(3), 3)
+
+
+def trend_keywords(items, top=5):
+    heads = _syn_heads()
+    cnt = {}
+    for _, a in items:
+        low = a["title"].lower()
+        hit = {h for h, terms in heads if any(_has_term(low, t) for t in terms)}
+        for h in hit:
+            cnt[h] = cnt.get(h, 0) + 1
+    ranked = sorted(((c, h) for h, c in cnt.items() if c >= 2), reverse=True)[:top]
+    return [(h, c) for c, h in ranked]
+
+
+def trend_rule_summary(items, days, kws, officials, urgent):
+    if not items:
+        return "오늘 올라온 기사가 아직 없습니다. 다음 갱신 때 다시 집계합니다."
+    per = {}
+    for k, _ in items:
+        per[k] = per.get(k, 0) + 1
+    non_gov = {k: v for k, v in per.items() if k != GOV_KEY}
+    when = "오늘" if days == 1 else "최근 3일"
+    txt = f"{when} 기사 {len(items)}건 중 "
+    if non_gov:
+        top = max(non_gov, key=non_gov.get)
+        txt += f"{TOPICS[top]['label'].split(' (')[0]} 분야가 {non_gov[top]}건으로 가장 많았습니다."
+    else:
+        txt += "정부과제 관련 소식이 대부분이었습니다."
+    if kws:
+        txt += " 자주 언급된 키워드는 " + ", ".join(k for k, _ in kws[:3]) + "입니다."
+    if officials:
+        txt += f" 진행 중인 공식 공고는 {officials}건이고, 마감이 3일 이내인 공고는 {urgent}건입니다."
+    return txt
+
+
+def ai_trend_summary(titles, key, when="오늘"):
+    """Gemini로 2~3문장 요약. 실패하면 None (규칙 기반 문장을 대신 씀)."""
+    if not key or len(titles) < 3:
+        return None
+    system = (f"아래는 {when} 수집된 자율주행·로보택시·레이더·물류로봇·정부과제 뉴스 제목이다. 제목에 나온 사실만 근거로 "
+              "한국어 2~3문장으로 흐름을 요약한다. 업체명과 사건을 구체적으로 언급하고, 제목에 없는 내용은 추측하지 말며, "
+              "목록·번호·마크다운 없이 평문으로만 쓴다.")
+    models = [AI_MODEL]
+    tried = False
+    while models:
+        model = models[0]
+        payload = {"systemInstruction": {"parts": [{"text": system}]},
+                   "contents": [{"role": "user", "parts": [{"text": "\n".join("- " + t for t in titles[:45])}]}],
+                   "generationConfig": {"temperature": 0.3, "maxOutputTokens": 400}}
+        req = urllib.request.Request(AI_ENDPOINT.format(model=model), data=json.dumps(payload).encode("utf-8"),
+                                     method="POST", headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=AI_TIMEOUT) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
+            txt = re.sub(r"[*#`>]", "", data["candidates"][0]["content"]["parts"][0]["text"]).strip()
+            txt = re.sub(r"\s+", " ", txt)
+            if 20 <= len(txt) <= 500:
+                return txt
+            return None
+        except Exception as e:
+            print(f"  [트렌드요약 경고] {model}: {str(e)[:80]}")
+            models.pop(0)
+            if not models and not tried:
+                tried = True
+                models = [m for m in list_gemini_models(key) if m != model][:2]
+    return None
+
+
+def trend_html(all_results, new_results, now, trend_text, officials, urgent):
+    items, days = trend_items(all_results, now)
+    kws = trend_keywords(items)
+    text = trend_text or trend_rule_summary(items, days, kws, officials, urgent)
+    tag = "AI 요약" if trend_text else "자동 집계"
+    today = now.strftime("%Y-%m-%d"); yest = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    uniq = {a["url"]: a for _, a in
+            [(k, a) for k, v in all_results.items() for a in v if not a.get("official")]}
+    n_today = sum(1 for a in uniq.values() if a.get("published") == today)
+    n_yest = sum(1 for a in uniq.values() if a.get("published") == yest)
+    n_new = len({a["url"] for v in new_results.values() for a in v if not a.get("official")})
+    delta = ""
+    if n_yest:
+        d = n_today - n_yest
+        delta = f'<span>{"+" if d > 0 else ""}{d}</span>' if d else ""
+    kw_rows = ""
+    if kws:
+        mx = kws[0][1]
+        kw_rows = "".join(
+            f'<div class="kw"><span class="kwn">{esc(k)}</span><div class="bar"><i style="width:{max(8, round(100 * c / mx))}%"></i></div><b>{c}</b></div>'
+            for k, c in kws)
+    else:
+        kw_rows = '<p class="empty">반복해서 나온 키워드가 아직 없습니다.</p>'
+    picks = sorted((a for _, a in items), key=lambda a: (len(a.get("dups", [])), a.get("ai_score") or 0), reverse=True)[:2]
+    hot = ""
+    if picks:
+        chips = "".join(f'<a class="chip" href="{esc(a["url"])}" target="_blank" rel="noopener">{esc(a["title"][:44])}</a>' for a in picks)
+        hot = f'<div class="hot"><b>주목 기사</b>{chips}</div>'
+    when = "오늘" if days == 1 else "최근 3일"
+    return f"""
+<section class="trend" aria-labelledby="trend-h">
+  <div>
+    <h2 id="trend-h">{when}의 기사 트렌드<span class="tag">{tag}</span></h2>
+    <p class="sumtext">{esc(text)}</p>
+    <div class="stats">
+      <div class="stat"><small>오늘 기사</small><b>{n_today}</b>{delta}</div>
+      <div class="stat"><small>새 기사</small><b>{n_new}</b></div>
+      <div class="stat"><small>진행 중 공고</small><b>{officials}</b></div>
+    </div>
+  </div>
+  <div>
+    <p class="kwh">많이 나온 키워드</p>
+    <div class="kws">{kw_rows}</div>
+  </div>
+  {hot}
+</section>"""
+
+
+def build_html(new_results, all_results, generated_at, trend_text=None):
     syn_json = json.dumps(search_synonym_groups(), ensure_ascii=False).replace("</", "<\\/")
     now = datetime.datetime.now(KST_TZ).replace(tzinfo=None)
 
@@ -980,18 +1128,12 @@ def build_html(new_results, all_results, generated_at):
     urgent = sum(1 for a in officials if (dday_days(a.get("deadline", ""), now) is not None
                                           and dday_days(a.get("deadline", ""), now) <= 3))
     high = sum(1 for a in officials if a.get("ai_score", 0) >= 8)
-    summary_bar = f"""
-<div class="summary-bar">
-  <div class="sum"><b>{total_new}</b><span>오늘 기사</span></div>
-  <a class="sum" href="#sec-{GOV_KEY}"><b>{len(officials)}</b><span>공식 공고</span></a>
-  <a class="sum {'hot' if urgent else ''}" href="#sec-{GOV_KEY}"><b>{urgent}</b><span>마감 임박</span></a>
-  <a class="sum {'hot' if high else ''}" href="#sec-{GOV_KEY}"><b>{high}</b><span>연계 높음</span></a>
-</div>"""
+    trend_block = trend_html(all_results, new_results, now, trend_text, len(officials), urgent) if SHOW_TREND else ""
 
     # ── 상단 탭 ──
     order = [k for k in DISPLAY_ORDER if k in TOPICS] + [k for k in TOPICS if k not in DISPLAY_ORDER]
     tabs = "".join(
-        f'<a href="#sec-{k}">{esc(TOPICS[k]["label"].split(" (")[0])}</a>' for k in order
+        f'<a href="#sec-{k}">{esc(TOPICS[k]["label"].split(" (")[0])}<em>{len(all_results.get(k, []))}</em></a>' for k in order
     )
 
     # ── 섹션 ──
@@ -1010,11 +1152,11 @@ def build_html(new_results, all_results, generated_at):
             today_bids = sum(1 for a in bids if a.get("published") == today)
             if bids:
                 extra = f" · 오늘 게시 {today_bids}건" if today_bids else ""
-                inner += f'<p class="sub-label">📄 나라장터 공식 공고 <small>(연계도 높은 순 · 마감 임박 순{extra})</small></p>\n'
+                inner += f'<p class="sub-label">나라장터 공식 공고 <small>(연계도 높은 순 · 마감 임박 순{extra})</small></p>\n'
                 inner += bids_with_more(bids, new_urls, now)
             else:
                 inner += '<p class="empty">연계 가능한 공식 공고가 아직 없습니다.</p>\n'
-            items, label_news, today_n = news, "📰 관련 뉴스", 0
+            items, label_news, today_n = news, "관련 뉴스", 0
         else:
             items, label_news, today_n = all_arts, None, 0
 
@@ -1024,14 +1166,14 @@ def build_html(new_results, all_results, generated_at):
         if label_news:
             inner += f'<p class="sub-label">{label_news}</p>\n'
         if today_items:
-            inner += f'<p class="sub-label today">📅 오늘 기사 <small>({today_n}건)</small></p>\n'
+            inner += f'<p class="sub-label today">오늘 기사 <small>({today_n}건)</small></p>\n'
             inner += cards_with_more(today_items, new_urls)
             shown = today_items
         else:
             inner += '<p class="empty">오늘 기사가 아직 없습니다.</p>\n'
             shown = by_date[:MAX_RECENT_ARTICLES]
             if shown:
-                inner += '<p class="sub-label">📋 최근 기사</p>\n'
+                inner += '<p class="sub-label">최근 기사</p>\n'
                 inner += cards_with_more(shown, new_urls)
         shown_urls = {a["url"] for a in shown}
         inner += archive_html([a for a in by_date if a["url"] not in shown_urls],
@@ -1049,188 +1191,182 @@ def build_html(new_results, all_results, generated_at):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>레이더 기술 뉴스 트래커</title>
+<title>Radar News · 레이더 기술 뉴스 트래커</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="레이더 뉴스">
 <style>
   :root {{
-    --blue:#2f5fa6; --line:#e6dfcc; --muted:#8a8272;
-    --fs-title:14px; --fs-meta:12px; --fs-body:13px;
-    --lh-title:1.4; --lh-body:1.5; --gap:8px; --pad:10px 14px;
+    --bg:#f4eee0; --sh-l:#fffcf4; --sh-d:#cdc3aa; --ink:#2a251c; --muted:#655d4d;
+    --accent:#ff6a2b; --accent-ink:#a8360a; --dark:#2b2a25; --blue:#2a251c; --line:#d8cfb8;
+    --raise:8px 8px 18px var(--sh-d), -8px -8px 18px var(--sh-l);
+    --raise-s:4px 4px 9px var(--sh-d), -4px -4px 9px var(--sh-l);
+    --inset:inset 5px 5px 10px var(--sh-d), inset -5px -5px 10px var(--sh-l);
+    --fs-title:14px; --fs-meta:12px; --fs-body:13px; --lh-title:1.45; --lh-body:1.5; --gap:12px; --pad:12px 14px;
   }}
   * {{ box-sizing: border-box; }}
   html {{ scroll-behavior: smooth; }}
   body {{
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    max-width: 1100px; margin: 0 auto; padding: 16px 16px 80px;
-    background: #f6f1e4; color: #2f2b24; line-height: 1.5;
+    font-family: "Manrope","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    max-width: 1100px; margin: 0 auto; padding: 18px 16px 90px; background: var(--bg); color: var(--ink); line-height: 1.5;
+    word-break: keep-all; overflow-wrap: anywhere;
   }}
-  header {{ margin-bottom: 12px; }}
-  h1 {{ font-size: 22px; margin: 0 0 2px; }}
-  .updated {{ color: #6b6455; font-size: 13px; }}
+  a:focus-visible, button:focus-visible, summary:focus-visible, .sbox:focus-visible {{ outline: 3px solid var(--accent); outline-offset: 2px; }}
 
-  .summary-bar {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 8px; }}
-  .sum {{ background:#fffdf8; border:1px solid var(--line); border-radius:10px; padding:8px 6px; text-align:center; }}
-  .sum b {{ display:block; font-size:20px; line-height:1.2; }}
-  .sum span {{ font-size:11px; color:#6b6455; }}
-  .sum.hot b {{ color:#dc2626; }}
-  a.sum {{ color: inherit; text-decoration: none; }}
-  a.sum:hover {{ background: #fbf7ea; }}
+  header.hero {{ display:flex; justify-content:space-between; align-items:center; gap:18px; background:var(--bg);
+    border-radius:30px; padding:22px 24px; box-shadow:var(--raise); margin-bottom:18px; }}
+  h1 {{ font-size: 30px; margin: 0 0 6px; letter-spacing:-.02em; }}
+  .lede {{ margin:0 0 10px; color:var(--muted); font-size:14px; }}
+  .updated span {{ display:inline-block; font-size:12px; font-weight:600; color:var(--muted); padding:5px 12px; border-radius:999px; box-shadow:var(--inset); }}
+  .orb {{ flex:0 0 auto; width:132px; height:132px; border-radius:30px; background:var(--dark); overflow:hidden; box-shadow:var(--raise-s); }}
+  .orb img {{ display:block; width:132px; height:132px; }}
 
-  nav.tabs {{
-    position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; overflow-x: auto;
-    padding: 8px 0; margin: 0 0 8px; background: #f6f1e4d9; backdrop-filter: blur(6px);
-    scrollbar-width: none;
-  }}
-  nav.tabs::-webkit-scrollbar {{ display: none; }}
-  nav.tabs a {{
-    flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--blue); text-decoration: none;
-    background:#fffdf8; border: 1px solid #d8cfb8; border-radius: 999px; padding: 6px 12px; white-space: nowrap;
-  }}
-  nav.tabs a:hover {{ background: #f3ecd6; }}
+  nav.tabs {{ position:sticky; top:0; z-index:10; display:flex; gap:10px; overflow-x:auto; padding:12px 6px 14px; margin:0 -6px 6px;
+    background:#f4eee0e6; backdrop-filter: blur(6px); scrollbar-width:none; }}
+  nav.tabs::-webkit-scrollbar {{ display:none; }}
+  nav.tabs a {{ flex:0 0 auto; font-size:13px; font-weight:700; color:var(--ink); text-decoration:none; background:var(--bg);
+    border-radius:999px; padding:8px 14px; white-space:nowrap; box-shadow:var(--raise-s); }}
+  nav.tabs a:hover {{ color:var(--accent-ink); }}
+  nav.tabs a:active {{ box-shadow:var(--inset); }}
+  nav.tabs a em {{ font-style:normal; font-size:11px; font-weight:600; color:var(--muted); margin-left:6px; }}
 
-
-  /* 기사 검색: 돋보기 버튼이 눌리면 가로로 늘어나 입력창이 됨 */
-  .searchbar.open {{ position:sticky; top:46px; z-index:9; background:#f6f1e4e6; padding:4px 0; backdrop-filter: blur(6px); }}
-  .searchbar {{ display:flex; align-items:center; gap:8px; margin: 0 0 10px; }}
-  .sbox {{
-    display:flex; align-items:center; height:36px; width:112px; max-width:100%; overflow:hidden;
-    background:#fffdf8; border:2px solid #1e4a99; border-radius:999px; cursor:pointer;
-    transition: width .3s ease, border-color .2s, box-shadow .2s;
-  }}
-  .sbox:hover {{ background:#f3ecd6; }}
-  .sbox.open {{ width:min(520px, 100%); cursor:text; background:#fffdf8; border-color:#1e4a99; box-shadow:0 0 0 3px #1e4a9933; }}
-  .sbtn {{ flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:0 8px 0 12px; border:0; background:none;
-    color:var(--blue); font:inherit; font-size:13px; font-weight:600; cursor:inherit; white-space:nowrap; }}
+  .searchbar.open {{ position:sticky; top:62px; z-index:9; background:#f4eee0e6; padding:6px 0; backdrop-filter: blur(6px); }}
+  .searchbar {{ display:flex; align-items:center; gap:8px; margin: 4px 0 14px; }}
+  .sbox {{ display:flex; align-items:center; height:40px; width:140px; max-width:100%; overflow:hidden; background:var(--bg);
+    border:2px solid var(--ink); border-radius:999px; cursor:pointer; transition: width .3s ease, box-shadow .2s; }}
+  .sbox:hover {{ box-shadow:var(--raise-s); }}
+  .sbox.open {{ width:min(560px,100%); cursor:text; box-shadow:var(--inset); }}
+  .sbtn {{ flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:0 8px 0 14px; border:0; background:none; color:var(--ink);
+    font:inherit; font-size:13px; font-weight:700; cursor:inherit; white-space:nowrap; }}
   .sbtn svg {{ width:16px; height:16px; }}
   .sbox.open .sbtn span {{ display:none; }}
-  .sinput {{ flex:1 1 auto; min-width:0; width:0; border:0; outline:0; background:none; font:inherit; font-size:14px; color:#2f2b24; padding:0; }}
-  .sinput {{ display:none; }}
+  .sinput {{ flex:1 1 auto; min-width:0; width:0; border:0; outline:0; background:none; font:inherit; font-size:14px; color:var(--ink); padding:0; display:none; }}
   .sinput::-webkit-search-cancel-button {{ -webkit-appearance:none; display:none; }}
   .sbox.open .sinput {{ display:block; width:auto; padding-right:6px; }}
   .scount {{ flex:0 0 auto; font-size:12px; color:var(--muted); white-space:nowrap; padding-right:4px; display:none; }}
   .sbox.open .scount {{ display:block; }}
-  .snav, .sclose {{ flex:0 0 auto; display:none; border:0; background:none; color:var(--muted); font-size:15px; width:28px; height:28px; border-radius:50%; cursor:pointer; }}
+  .snav, .sclose {{ flex:0 0 auto; display:none; border:0; background:none; color:var(--muted); font-size:15px; width:30px; height:30px; border-radius:50%; cursor:pointer; }}
   .sbox.open .snav, .sbox.open .sclose {{ display:block; }}
-  .snav:hover, .sclose:hover {{ background:#f3ecd6; color:var(--blue); }}
+  .snav:hover, .sclose:hover {{ color:var(--accent-ink); }}
   .snomatch {{ color:#b45309; }}
-  @keyframes flashhit {{ 0% {{ box-shadow:0 0 0 0 #f2c14e00; background:#fff3c4; }} 30% {{ box-shadow:0 0 0 6px #f2c14e99; background:#ffe9a0; }} 100% {{ box-shadow:0 0 0 0 #f2c14e00; }} }}
+  @keyframes flashhit {{ 0% {{ box-shadow:0 0 0 0 #ff6a2b00; }} 30% {{ box-shadow:0 0 0 6px #ff6a2b88; }} 100% {{ box-shadow:0 0 0 0 #ff6a2b00; }} }}
   .hit-flash {{ animation: flashhit 1.4s ease-out 1; }}
-  mark.shl {{ background:#ffe08a; color:inherit; padding:0 1px; border-radius:3px; }}
-  article.card, li.arch, li.bid {{ scroll-margin-top: 130px; }}
+  mark.shl {{ background:#ffd9a8; color:inherit; padding:0 1px; border-radius:3px; }}
+  article.card, li.arch, li.bid {{ scroll-margin-top: 140px; }}
 
-  /* 오른쪽 고정 이동 버튼: 위·아래 화살표가 하나로 묶인 둥근 직사각형 */
-  .jump {{
-    position:fixed; right:16px; bottom:24px; z-index:20; display:flex; flex-direction:column; overflow:hidden;
-    width:44px; background:#fffdf8; border:2px solid #1e4a99; border-radius:16px; box-shadow:0 2px 8px #0000001f;
-  }}
-  .jump button {{
-    width:100%; height:42px; border:0; background:none; color:#1e4a99; font:inherit; font-size:15px; line-height:1;
-    cursor:pointer; transition: background .15s;
-  }}
-  .jump button + button {{ border-top:1px solid #1e4a9944; }}
-  @media (hover:hover) {{ .jump button:hover {{ background:#e8eefb; }} }}
-  .jump button:active {{ background:#d5e0f6; }}
-  @media (max-width: 600px) {{ .jump {{ right:10px; bottom:16px; width:40px; border-radius:14px; }} .jump button {{ height:38px; }} }}
+  .jump {{ position:fixed; right:16px; bottom:24px; z-index:20; display:flex; flex-direction:column; overflow:hidden; width:46px;
+    background:var(--bg); border-radius:22px; box-shadow:var(--raise-s); }}
+  .jump button {{ width:100%; height:46px; border:0; background:none; color:var(--ink); font:inherit; font-size:15px; line-height:1; cursor:pointer; }}
+  .jump button + button {{ border-top:1px solid var(--line); }}
+  .jump button:hover {{ color:var(--accent-ink); }}
+  .jump button:active {{ box-shadow:var(--inset); }}
+  @media (max-width: 600px) {{ .jump {{ right:10px; bottom:16px; width:42px; }} .jump button {{ height:42px; }} }}
 
-  details.sec {{ scroll-margin-top: 56px; margin-top: 14px; }}
-  .topic-title {{
-    list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    font-size: 17px; font-weight: 700; padding: 8px 2px; border-bottom: 2px solid var(--blue); margin-bottom: 12px;
-  }}
-  .topic-title::-webkit-details-marker {{ display: none; }}
-  .topic-title::after {{ content: "▾"; color: var(--blue); margin-left: 8px; }}
-  details.sec:not([open]) > .topic-title::after {{ content: "▸"; }}
-  .topic-title span:first-child {{ flex: 1; }}
-  .cnt {{ font-size: 12px; font-weight: 600; color: var(--muted); }}
-  .sub-label {{ font-size: 13px; color: #5c5546; font-weight: 700; margin: 12px 0 8px 2px; }}
-  .sub-label.today {{ color: var(--blue); font-size: 14px; }}
-  .sub-label small {{ font-weight: 400; color: var(--muted); }}
-  .empty {{ color: #9a927f; font-size: 14px; margin: 4px 2px 8px; }}
+  /* 트렌드 카드 */
+  .trend {{ display:grid; grid-template-columns: 1.2fr 1fr; gap:22px; background:var(--bg); border-radius:30px; padding:22px 24px;
+    box-shadow:var(--raise); margin:6px 0 20px; }}
+  .trend h2 {{ font-size:18px; margin:0 0 8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+  .tag {{ font-size:11px; font-weight:700; color:var(--accent-ink); padding:3px 10px; border-radius:999px; box-shadow:var(--inset); }}
+  .sumtext {{ margin:0 0 14px; font-size:14px; line-height:1.65; }}
+  .stats {{ display:grid; grid-template-columns: repeat(3,1fr); gap:10px; }}
+  .stat {{ border-radius:18px; padding:10px 12px; box-shadow:var(--inset); }}
+  .stat small {{ display:block; font-size:11px; color:var(--muted); font-weight:600; }}
+  .stat b {{ font-size:24px; line-height:1.2; }}
+  .stat span {{ font-size:12px; font-weight:700; color:var(--accent-ink); margin-left:6px; }}
+  .kwh {{ margin:0 0 8px; font-size:13px; font-weight:700; color:var(--muted); }}
+  .kw {{ display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:13px; }}
+  .kwn {{ flex:0 0 76px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }}
+  .bar {{ flex:1; height:12px; border-radius:999px; box-shadow:var(--inset); overflow:hidden; }}
+  .bar i {{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#ff8a50,var(--accent)); }}
+  .kw b {{ flex:0 0 22px; text-align:right; }}
+  .hot {{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; }}
+  .hot > b {{ color:var(--muted); margin-right:2px; }}
+  .chip {{ color:var(--ink); text-decoration:none; font-size:12px; font-weight:600; padding:6px 12px; border-radius:999px; box-shadow:var(--raise-s); max-width:100%; }}
+  .chip:hover {{ color:var(--accent-ink); }}
+  @media (max-width: 760px) {{ .trend {{ grid-template-columns:1fr; padding:18px; }} header.hero {{ padding:18px; }} h1 {{ font-size:26px; }} .orb, .orb img {{ width:104px; height:104px; }} }}
 
-  .grid {{ display: grid; grid-template-columns: 1fr; gap: var(--gap); }}
+  details.sec {{ scroll-margin-top: 70px; margin-top: 20px; background:var(--bg); border-radius:30px; padding:6px 20px 18px; box-shadow:var(--raise); }}
+  .topic-title {{ list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; font-size:18px; font-weight:800; padding:14px 0 10px; margin-bottom:6px; }}
+  .topic-title::-webkit-details-marker {{ display:none; }}
+  .topic-title::after {{ content:"▾"; flex:0 0 auto; width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; color:var(--ink); font-size:14px; box-shadow:var(--raise-s); }}
+  details.sec:not([open]) > .topic-title::after {{ content:"▸"; }}
+  .topic-title span:first-child {{ flex:1; }}
+  .cnt {{ font-size:12px; font-weight:600; color:var(--muted); white-space:nowrap; }}
+  @media (max-width: 600px) {{ details.sec {{ padding:4px 14px 14px; border-radius:26px; }} .topic-title {{ flex-wrap:wrap; }} .topic-title span:first-child {{ flex:1 1 calc(100% - 50px); }} .cnt {{ order:3; flex:1 1 100%; white-space:normal; }} }}
+  .sub-label {{ font-size:13px; color:var(--muted); font-weight:700; margin:12px 0 10px 2px; }}
+  .sub-label.today {{ color:var(--ink); font-size:14px; display:flex; align-items:center; gap:8px; }}
+  .sub-label.today::before {{ content:""; width:9px; height:9px; border-radius:50%; background:var(--accent); }}
+  .sub-label small {{ font-weight:500; color:var(--muted); }}
+  .empty {{ color:var(--muted); font-size:14px; margin:4px 2px 8px; }}
+
+  .grid {{ display:grid; grid-template-columns:1fr; gap:var(--gap); }}
   @media (min-width: 760px) {{ .grid {{ grid-template-columns: 1fr 1fr; }} }}
-  .card {{ background:#fffdf8; border:1px solid var(--line); border-radius:10px; padding: var(--pad); }}
-  .card-meta {{ font-size: var(--fs-meta); color: var(--muted); margin-top: 2px; }}
-  .card-title {{ font-size: var(--fs-title); font-weight: 700; margin: 0; line-height: var(--lh-title); }}
-  .card-title a {{ color:#2f2b24; text-decoration:none; }}
-  .card-title a:hover {{ text-decoration: underline; color: var(--blue); }}
-  .card-summary {{
-    font-size: var(--fs-body); line-height: var(--lh-body); color:#4a453a; margin: 6px 0 0;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }}
+  .card {{ background:var(--bg); border-radius:20px; padding:var(--pad); box-shadow:var(--raise-s); }}
+  .card-meta {{ font-size:var(--fs-meta); color:var(--muted); margin-top:4px; }}
+  .card-title {{ font-size:var(--fs-title); font-weight:700; margin:0; line-height:var(--lh-title); }}
+  .card-title a {{ color:var(--ink); text-decoration:none; }}
+  .card-title a:hover {{ text-decoration:underline; color:var(--accent-ink); }}
+  .card-summary {{ font-size:var(--fs-body); line-height:var(--lh-body); color:#4a453a; margin:6px 0 0;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }}
 
-  .find-row {{ display:flex; align-items:center; gap:10px; margin-top:8px; }}
-  .find-btn {{
-    font-size: 12px; font-weight: 700; color: var(--blue); text-decoration: none;
-    border: 1px solid #d8cfb8; background: #fbf7ea; border-radius: 8px; padding: 4px 10px;
-  }}
-  .find-btn:hover {{ background: #f3ecd6; }}
-  .find-alt {{ font-size: 12px; color: var(--muted); text-decoration: underline; }}
-  .badge {{
-    display:inline-block; font-size:11px; font-weight:600; background:#f5e7c0; color:#7a4b12;
-    border-radius:6px; padding:0 6px; margin-right:4px;
-  }}
-  .badge.new {{ background:#e0e6f3; color:#2f5fa6; }}
+  .find-row {{ display:flex; align-items:center; gap:12px; margin-top:10px; }}
+  .find-btn {{ font-size:12px; font-weight:700; color:var(--ink); text-decoration:none; background:var(--bg); border-radius:999px; padding:6px 14px; box-shadow:var(--raise-s); }}
+  .find-btn:hover {{ color:var(--accent-ink); }}
+  .find-alt {{ font-size:12px; color:var(--muted); text-decoration:underline; }}
+  .badge {{ display:inline-block; font-size:11px; font-weight:700; background:#ece3cb; color:#5c5546; border-radius:999px; padding:1px 8px; margin-right:6px; }}
+  .badge.new {{ background:var(--accent); color:#fff; }}
+  .badge.new {{ color:#2a1200; }}
 
-  ul.bids {{ list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: var(--gap); }}
-  li.bid {{
-    display: flex; gap: 10px; align-items: center; justify-content: space-between;
-    background:#fffdf8; border:1px solid var(--line); border-radius:10px; padding: var(--pad);
-  }}
-  .bid-main {{ min-width: 0; flex: 1; }}
-  .bid-title {{ font-size: var(--fs-title); font-weight: 700; color:#2f2b24; text-decoration:none; line-height: var(--lh-title); }}
-  .bid-title:hover {{ text-decoration: underline; color: var(--blue); }}
-  .bid-meta {{ font-size: var(--fs-meta); color: var(--muted); margin-top: 2px; }}
-  .bid-ai {{ font-size: 12px; margin-top: 4px; padding: 2px 8px; border-radius: 6px; display: inline-block; }}
-  .bid-ai.high {{ background:#e1ecd2; color:#3d5a1f; }}
-  .bid-ai.mid  {{ background:#efe9d6; color:#5c5546; }}
-  .bid-side {{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex: 0 0 auto; }}
-  .dd {{ font-size: 12px; font-weight: 700; color:#5c5546; }}
-  .dd.urgent {{ color:#dc2626; }}
-  .dd.none {{ color:#999; font-weight:500; }}
-  .bid-btn {{
-    background:#5a8a3c; color:#fff !important; font-size:12px; font-weight:700;
-    text-decoration:none; padding:5px 12px; border-radius:8px; white-space: nowrap;
-  }}
-  .bid-btn:hover {{ background:#4a7330; }}
+  ul.bids {{ list-style:none; margin:0 0 12px; padding:0; display:grid; gap:var(--gap); }}
+  li.bid {{ display:flex; gap:10px; align-items:center; justify-content:space-between; background:var(--bg); border-radius:20px; padding:var(--pad); box-shadow:var(--raise-s); }}
+  .bid-main {{ min-width:0; flex:1; }}
+  .bid-title {{ font-size:var(--fs-title); font-weight:700; color:var(--ink); text-decoration:none; line-height:var(--lh-title); }}
+  .bid-title:hover {{ text-decoration:underline; color:var(--accent-ink); }}
+  .bid-meta {{ font-size:var(--fs-meta); color:var(--muted); margin-top:3px; }}
+  .bid-ai {{ font-size:12px; margin-top:6px; padding:3px 10px; border-radius:12px; display:inline-block; box-shadow:var(--inset); color:#4a453a; }}
+  .bid-ai.high {{ color:#2f4a16; font-weight:700; }}
+  .bid-side {{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:0 0 auto; }}
+  .dd {{ font-size:12px; font-weight:800; color:#4a453a; }}
+  .dd.urgent {{ color:#b91c1c; }}
+  .dd.none {{ color:var(--muted); font-weight:500; }}
+  .bid-btn {{ background:var(--dark); color:#fff !important; font-size:12px; font-weight:700; text-decoration:none; padding:6px 14px; border-radius:999px; white-space:nowrap; }}
+  .bid-btn:hover {{ background:#000; }}
   @media (min-width: 760px) {{ ul.bids {{ grid-template-columns: 1fr 1fr; }} }}
 
-  ul.archlist {{ list-style: none; margin: 0; padding: 0; background:#fffdf8; border:1px solid var(--line); border-radius:10px; }}
-  li.arch {{ display:flex; gap:10px; justify-content:space-between; align-items:baseline; padding:7px 14px; border-top:1px solid var(--line); }}
-  li.arch:first-child {{ border-top: 0; }}
-  li.arch a {{ font-size: var(--fs-body); color:#2f2b24; text-decoration:none; line-height: var(--lh-title); min-width:0; }}
-  li.arch a:hover {{ text-decoration: underline; color: var(--blue); }}
-  li.arch a:first-child {{ flex: 1 1 auto; }}
-  li.arch a.arch-find {{ flex: 0 0 auto; font-size: var(--fs-meta); font-weight: 700; color: var(--blue); border:1px solid var(--line); border-radius:8px; padding:1px 8px; background:#fbf6e8; white-space:nowrap; }}
-  li.arch a.arch-find:hover {{ background:#f3ecd6; text-decoration:none; }}
-  details.dups {{ margin-top:6px; font-size: var(--fs-meta); color: var(--muted); }}
-  details.dups summary {{ cursor:pointer; color: var(--blue); }}
+  ul.archlist {{ list-style:none; margin:0; padding:4px 16px; border-radius:20px; box-shadow:var(--inset); }}
+  li.arch {{ display:flex; gap:10px; justify-content:space-between; align-items:baseline; padding:8px 0; border-top:1px solid var(--line); }}
+  li.arch:first-child {{ border-top:0; }}
+  li.arch a {{ font-size:var(--fs-body); color:var(--ink); text-decoration:none; line-height:var(--lh-title); min-width:0; }}
+  li.arch a:hover {{ text-decoration:underline; color:var(--accent-ink); }}
+  li.arch a:first-child {{ flex:1 1 auto; }}
+  li.arch a.arch-find {{ flex:0 0 auto; font-size:var(--fs-meta); font-weight:700; color:var(--ink); border-radius:999px; padding:2px 10px; background:var(--bg); box-shadow:var(--raise-s); white-space:nowrap; }}
+  li.arch a.arch-find:hover {{ color:var(--accent-ink); text-decoration:none; }}
+  details.dups {{ margin-top:8px; font-size:var(--fs-meta); color:var(--muted); }}
+  details.dups summary {{ cursor:pointer; color:var(--accent-ink); font-weight:600; }}
   details.dups ul {{ margin:4px 0 0; padding-left:18px; }}
-  details.dups a {{ color:#2f2b24; text-decoration:none; }}
+  details.dups a {{ color:var(--ink); text-decoration:none; }}
   details.dups a:hover {{ text-decoration:underline; }}
-  .arch-meta {{ flex: 0 0 auto; font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }}
-  @media (max-width: 600px) {{ li.arch {{ flex-direction: column; gap: 0; }} }}
-  details.more > summary, .more-collapse {{
-    list-style: none; cursor: pointer; text-align: center; display:block; width:100%;
-    background:#fffdf8; border:1px solid #d8cfb8; border-radius:10px; padding:10px;
-    margin: 10px 0 4px; font-family: inherit; font-size:13px; font-weight:600; color: var(--blue);
-  }}
+  .arch-meta {{ flex:0 0 auto; font-size:var(--fs-meta); color:var(--muted); white-space:nowrap; }}
+  @media (max-width: 600px) {{ li.arch {{ flex-direction:column; gap:0; }} }}
+  details.more > summary, .more-collapse {{ list-style:none; cursor:pointer; text-align:center; display:block; width:100%; background:var(--bg); border:0;
+    border-radius:999px; padding:11px; margin:14px 0 6px; font-family:inherit; font-size:13px; font-weight:700; color:var(--ink); box-shadow:var(--inset); }}
   details.more > summary::-webkit-details-marker {{ display:none; }}
-  details.more > summary:hover, .more-collapse:hover {{ background:#f3ecd6; }}
-  details.more[open] > summary {{ display: none; }}
-  details.more[open] {{ margin-top: 10px; }}
+  details.more > summary:hover, .more-collapse:hover {{ color:var(--accent-ink); }}
+  details.more[open] > summary {{ display:none; }}
+  details.more[open] {{ margin-top:10px; }}
+  @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior:auto; }} .sbox {{ transition:none; }} .hit-flash {{ animation:none; }} }}
 </style>
 </head>
 <body>
-<header>
-  <h1>📡 레이더 기술 뉴스 트래커</h1>
-  <div class="updated">마지막 업데이트: {generated_at} (매일 자동 갱신)</div>
+<header class="hero">
+  <div>
+    <h1>Radar News</h1>
+    <p class="lede">이미징 레이더, 자율주행, 로보택시, 물류 로봇과 정부과제 소식을 하루 세 번 모읍니다.</p>
+    <div class="updated"><span>마지막 업데이트 {generated_at}</span></div>
+  </div>
+  <div class="orb"><img src="afi920-beam.gif" width="132" height="132" alt="AFI920 빔패턴 개념도"></div>
 </header>
-{summary_bar}
 <nav class="tabs">{tabs}</nav>
 <div class="searchbar" id="sbar">
   <div class="sbox" id="sbox" role="search">
@@ -1244,6 +1380,7 @@ def build_html(new_results, all_results, generated_at):
     <button type="button" class="sclose" id="sclose" aria-label="검색 닫기">✕</button>
   </div>
 </div>
+{trend_block}
 {sections_html}
 <div class="jump" aria-label="페이지 이동">
   <button type="button" id="jup" aria-label="맨 위로">▲</button>
@@ -1356,6 +1493,13 @@ document.getElementById('jdown').addEventListener('click', function () {{
 </html>
 """
     DOCS_DIR.mkdir(exist_ok=True)
+    for _src in (Path("assets/afi920-beam.gif"), Path("docs/afi920-beam.gif")):
+        if _src.exists():
+            if _src.resolve() != (DOCS_DIR / "afi920-beam.gif").resolve():
+                (DOCS_DIR / "afi920-beam.gif").write_bytes(_src.read_bytes())
+            break
+    else:
+        print("  [경고] afi920-beam.gif 없음: assets/afi920-beam.gif 또는 docs/afi920-beam.gif 로 추가하세요")
     (DOCS_DIR / "index.html").write_text(page, encoding="utf-8")
 
 
@@ -1537,7 +1681,14 @@ def main():
     new_results[GOV_KEY].sort(key=gov_sort_key)
     KST = datetime.timezone(datetime.timedelta(hours=9))
     generated_at = datetime.datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
-    build_html(new_results, all_results, generated_at)
+    trend_text = None
+    if SHOW_TREND:
+        _now = datetime.datetime.now(KST).replace(tzinfo=None)
+        _items, _days = trend_items(all_results, _now)
+        trend_text = ai_trend_summary([a["title"] for _, a in _items], os.environ.get(AI_KEY_ENV, "").strip(),
+                                      "오늘" if _days == 1 else "최근 3일")
+        print(f"  [트렌드요약] {'AI 문장 사용' if trend_text else '규칙 기반 문장 사용'}")
+    build_html(new_results, all_results, generated_at, trend_text)
     save_seen(new_seen)
     print("\n완료: docs/index.html 생성됨")
 
