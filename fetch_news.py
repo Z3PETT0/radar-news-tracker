@@ -32,6 +32,9 @@ EXCLUDE_KEYWORDS = [
     "영화", "드라마", "배우", "예고편", "티저", "ost",
     "연예", "아이돌", "콘서트", "앨범", "뮤직비디오",
     "recipe", "cooking", "fashion", "celebrity", "trailer",
+    # 중고차·신차 구매/견적 등 소비자 자동차 판매 기사
+    "견적", "가격비교", "중고차", "신차 구매", "장기렌트", "렌터카", "자동차 리스", "신차 리스",
+    "자동차보험", "다이렉트 보험", "차량 할인", "특가", "무이자 할부",
 ]
 
 
@@ -1442,7 +1445,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
 <header class="hero">
   <div>
     <h1>Radar News</h1>
-    <p class="lede">이미징 레이더, 자율주행, 로보택시, 물류 로봇과 정부과제 뉴스를 전달합니다.</p>
+    <p class="lede">이미징 레이더, 자율주행, 로보택시, 물류 로봇과 정부과제 소식을 하루 세 번 전달합니다.</p>
     <div class="updated"><span>마지막 업데이트 {generated_at}</span></div>
   </div>
   <div class="orb"><img src="afi920-beam.gif" width="132" height="132" alt="AFI920 빔패턴 개념도"></div>
@@ -1601,6 +1604,8 @@ def merge_store(all_results, ex_words, keep_days=30):
             if a.get("url") in have or (a.get("published") or "") < cutoff:
                 continue
             if key == GOV_KEY and any(w in a.get("title", "") for w in ex_words):
+                continue
+            if is_irrelevant(a.get("title", "")):   # 제외 키워드가 새로 추가되면 보관해 둔 이전 기사에도 적용
                 continue
             arts.append(a)
             added += 1
