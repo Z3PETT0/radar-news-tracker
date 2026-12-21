@@ -1442,7 +1442,7 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
 <header class="hero">
   <div>
     <h1>Radar News</h1>
-    <p class="lede">이미징 레이더, 자율주행, 로보택시, 물류 로봇과 정부과제 소식을 하루 세 번 전달합니다.</p>
+    <p class="lede">이미징 레이더, 자율주행, 로보택시, 물류 로봇과 정부과제 뉴스를 전달합니다.</p>
     <div class="updated"><span>마지막 업데이트 {generated_at}</span></div>
   </div>
   <div class="orb"><img src="afi920-beam.gif" width="132" height="132" alt="AFI920 빔패턴 개념도"></div>
