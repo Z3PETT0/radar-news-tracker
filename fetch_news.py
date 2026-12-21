@@ -1355,6 +1355,20 @@ def build_html(new_results, all_results, generated_at, trend_text=None):
   details.more > summary:hover, .more-collapse:hover {{ color:var(--accent-ink); }}
   details.more[open] > summary {{ display:none; }}
   details.more[open] {{ margin-top:10px; }}
+
+  /* v2 기사 영역 시인성 개선 */
+  details.sec > .grid, details.sec > details.more .grid {{ }}
+  .card {{ background:#fffaf0; border:1px solid #e3d9bf; box-shadow:2px 3px 8px #cdc3aa80; }}
+  .card:hover {{ border-color:#d8c9a3; box-shadow:3px 5px 12px #cdc3aa; }}
+  .card-title {{ font-size:15px; font-weight:800; line-height:1.4; }}
+  .card-title a {{ color:#1c1810; }}
+  .card-meta {{ font-size:12px; color:#5a523f; font-weight:600; margin-top:5px; }}
+  .card-summary {{ color:#3b3528; font-size:13px; line-height:1.6; margin-top:8px; padding-top:8px; border-top:1px dashed #d8cfb8; }}
+  .sub-label.today {{ font-size:15px; }}
+  li.bid {{ background:#fffaf0; border:1px solid #e3d9bf; box-shadow:2px 3px 8px #cdc3aa80; }}
+  ul.archlist {{ background:#fbf5e6; box-shadow:none; border:1px solid #e3d9bf; }}
+  li.arch a {{ color:#1c1810; font-weight:600; }}
+  .arch-meta {{ color:#5a523f; }}
   @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior:auto; }} .sbox {{ transition:none; }} .hit-flash {{ animation:none; }} }}
 </style>
 </head>
